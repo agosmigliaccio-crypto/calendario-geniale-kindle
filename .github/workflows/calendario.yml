@@ -1,0 +1,35 @@
+name: Calendario Geniale - immagine originale
+on:
+  workflow_dispatch:
+    inputs:
+      image_url:
+        description: 'URL DIRETTO di una immagine originale JPG o PNG (opzionale)'
+        required: false
+        type: string
+  schedule:
+    - cron: '17 0 * * *'
+    - cron: '17 23 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: calendario-geniale
+  cancel-in-progress: false
+jobs:
+  prepara:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepara immagine senza modificarla
+        env:
+          MANUAL_URL: ${{ inputs.image_url }}
+          IMAGE_URL: ${{ vars.CALENDAR_IMAGE_URL }}
+        run: python3 scripts/prepara.py
+      - name: Pubblica se cambiata
+        run: |
+          if [ -n "$(git status --porcelain docs/)" ]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add docs/
+            git commit -m 'Aggiorna immagine originale calendario'
+            git push
+          fi
